@@ -50,3 +50,7 @@ build_log*.txt
 # Firebase service account (never commit)
 serviceAccount*.json
 backend/__tests__/.mongo-uri.json
+
+# Firebase admin SDK key files (any name)
+*firebase-adminsdk*.json
+serviceAccount*.json
