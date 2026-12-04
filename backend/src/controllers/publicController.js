@@ -100,7 +100,6 @@ const getPublicSlots = async (req, res, next) => {
     const blockedForDate = availability.blockedSlots.filter((b) => b.date === date);
     const blockedStarts = new Set(blockedForDate.map((b) => b.start));
     const availableSlots = allSlots.filter((s) => !bookedStarts.has(s.start) && !blockedStarts.has(s.start));
-    const availableSlots = allSlots.filter((s) => !bookedStarts.has(s.start) && !blockedStarts.has(s.start));
 
     res.status(200).json({
       success: true,
