@@ -12,7 +12,11 @@
   },
   "jest": {
     "testEnvironment": "node",
-    "testTimeout": 30000
+    "testMatch": ["**/*.test.js"],
+    "testTimeout": 30000,
+    "globalSetup": "<rootDir>/__tests__/globalSetup.js",
+    "globalTeardown": "<rootDir>/__tests__/globalTeardown.js",
+    "setupFilesAfterEnv": ["<rootDir>/__tests__/setup.js"]
   },
   "dependencies": {
     "@getbrevo/brevo": "^6.0.3",
@@ -33,6 +37,7 @@
   },
   "devDependencies": {
     "jest": "^30.5.2",
+    "mongodb-memory-server": "^11.4.0",
     "nodemon": "^3.1.9",
     "supertest": "^7.3.1"
   }

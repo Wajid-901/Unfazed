@@ -46,3 +46,7 @@ build_log*.txt
 
 # Workflow agent artifacts (planning files, not project code)
 .agents/
+
+# Firebase service account (never commit)
+serviceAccount*.json
+backend/__tests__/.mongo-uri.json
