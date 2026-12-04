@@ -62,6 +62,12 @@ describe('googleSignInTherapist', () => {
     expect(result.therapist.slug).toBe('smartperson');
   });
 
+  test('falls back to the email local part when the display name has no Latin characters', async () => {
+    const result = await authService.googleSignInTherapist({ email: 'narita@example.com', name: '成田' });
+    expect(result.therapist.name).toBe('成田');
+    expect(result.therapist.slug).toBe('narita'); // never an empty slug
+  });
+
   test('links to an existing therapist, verifying email without overwriting profile', async () => {
     const existing = await Therapist.create({
       name: 'Original Name',

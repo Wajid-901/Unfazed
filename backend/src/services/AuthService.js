@@ -7,9 +7,12 @@ const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = requir
 const emailService = require('./EmailService');
 
 class AuthService {
-  // Generate a unique URL-safe slug from a base name
-  async generateUniqueSlug(baseName) {
-    let clean = baseName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  // Generate a unique URL-safe slug from a base name.
+  // Non-Latin names sanitize to '' — fall back to fallbackName (e.g. the email
+  // local part, ASCII by construction) so the slug is never empty.
+  async generateUniqueSlug(baseName, fallbackName) {
+    const sanitize = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    let clean = sanitize(baseName) || sanitize(fallbackName);
     let slug = clean;
     let counter = 1;
     while (await Therapist.findOne({ slug })) {
@@ -215,7 +218,7 @@ class AuthService {
     } else {
       const localPart = email.split('@')[0];
       const displayName = (name || localPart).slice(0, 100);
-      const slug = await this.generateUniqueSlug(displayName);
+      const slug = await this.generateUniqueSlug(displayName, localPart);
       therapist = await Therapist.create({
         name: displayName,
         email: email.toLowerCase(),
