@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { signOut } from 'firebase/auth';
 import api from '../api/axios';
+import { isFirebaseEnabled, firebaseAuth } from '../firebase';
 
 const AuthContext = createContext(null);
 
@@ -67,7 +69,20 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const googleLogin = async (idToken, role) => {
+    const { data } = await api.post('/auth/google', { idToken, role });
+    if (data.success) {
+      setToken(data.accessToken);
+      setUser(data.user);
+      localStorage.setItem('unfazed_token', data.accessToken);
+      localStorage.setItem('unfazed_user', JSON.stringify(data.user));
+      return data;
+    }
+  };
+
   const logout = async () => {
+    // Fire-and-forget: clear the Firebase SDK session alongside the app session.
+    if (isFirebaseEnabled && firebaseAuth) signOut(firebaseAuth).catch(() => {});
     try {
       await api.post('/auth/logout');
     } catch (err) {
@@ -100,6 +115,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         register,
+        googleLogin,
         logout,
         updateUser
       }}

@@ -45,7 +45,9 @@ api.interceptors.response.use(
       if (
         originalRequest.url.includes('/auth/login') ||
         originalRequest.url.includes('/auth/register') ||
-        originalRequest.url.includes('/auth/refresh-token')
+        originalRequest.url.includes('/auth/refresh-token') ||
+        originalRequest.url.includes('/auth/client/login') ||
+        originalRequest.url.includes('/auth/google')
       ) {
         return Promise.reject(error);
       }

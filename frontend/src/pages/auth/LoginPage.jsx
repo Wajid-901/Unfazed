@@ -3,6 +3,7 @@ import { useNavigate, Link, useSearchParams, useLocation } from 'react-router-do
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api/axios';
 import Button from '../../components/common/Button';
+import GoogleButton, { clearGoogleSessionKeys } from '../../components/auth/GoogleButton';
 import { User, Lock, Stethoscope, HeartHandshake, AlertCircle, CheckCircle, Mail, Eye, EyeOff } from 'lucide-react';
 
 const LoginPage = () => {
@@ -14,7 +15,11 @@ const LoginPage = () => {
   const redirectTo = location.state?.redirectTo;
   const redirectMessage = location.state?.message;
 
-  const [isClient, setIsClient] = useState(redirectTo?.startsWith('/client') ? true : false);
+  // After a Google redirect round trip the page remounts on the therapist tab;
+  // the stored role keeps the UI matching the resumed session.
+  const [isClient, setIsClient] = useState(
+    sessionStorage.getItem('unfazed_google_role') === 'CLIENT' || redirectTo?.startsWith('/client')
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -95,6 +100,18 @@ const LoginPage = () => {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  // One role-aware callback for both tabs: navigation derives from the
+  // authenticated user's role, never from the mounted tab.
+  const navigateFromGoogle = (user) => {
+    const redirectTarget = sessionStorage.getItem('unfazed_redirect_to');
+    clearGoogleSessionKeys();
+    if (user?.role === 'THERAPIST') {
+      navigate('/dashboard');
+    } else {
+      navigate(redirectTarget || redirectTo || '/client');
     }
   };
 
@@ -266,6 +283,13 @@ const LoginPage = () => {
               Sign In {isClient ? 'to Client Portal' : 'to Practice'}
             </Button>
           </form>
+
+          <GoogleButton
+            role={!isClient ? 'THERAPIST' : 'CLIENT'}
+            navigateTo={navigateFromGoogle}
+            redirectTo={redirectTo}
+            onError={setError}
+          />
 
           {!isClient && (
             <div className="mt-6 text-center text-xs text-[#6B6860]">

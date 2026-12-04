@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api/axios';
 import Button from '../../components/common/Button';
+import GoogleButton from '../../components/auth/GoogleButton';
 import { User, Lock, Mail, Globe, AlertCircle, CheckCircle2, CheckCircle, Eye, EyeOff, RefreshCw } from 'lucide-react';
 
 const RegisterPage = () => {
@@ -283,6 +284,12 @@ const RegisterPage = () => {
                   Create My Digital Clinic
                 </Button>
               </form>
+
+              <GoogleButton
+                role="THERAPIST"
+                navigateTo={() => navigate('/dashboard')}
+                onError={setError}
+              />
 
               <div className="mt-6 text-center text-xs text-[#6B6860]">
                 Already have an account?{' '}
