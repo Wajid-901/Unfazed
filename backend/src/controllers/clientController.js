@@ -128,7 +128,7 @@ const createClient = async (req, res, next) => {
             gender
         } = req.body;
 
-        // Check for duplicate client email within this therapist's practice
+        // Block duplicate email within this therapist's practice
         const existingClient = await Client.findOne({
             therapistId: req.user.id,
             email: email.toLowerCase().trim()

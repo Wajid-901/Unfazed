@@ -41,11 +41,14 @@ Thumbs.db
 # Build scripts & logs (local machine specific)
 *.bat
 build_result.txt
+build_output.txt
 commit_result.txt
 build_log*.txt
 
 # Workflow agent artifacts (planning files, not project code)
 .agents/
+# Test infrastructure (not shipped)
+backend/__tests__/
 
 # Firebase service account (never commit)
 serviceAccount*.json

@@ -10,8 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 const ROLE_KEY = 'unfazed_google_role';
 const REDIRECT_KEY = 'unfazed_redirect_to';
 
-// Removes the redirect-resume context on every terminal outcome, so stale
-// keys never leak into a later sign-in.
+// Removes redirect-resume context on every terminal outcome.
 export const clearGoogleSessionKeys = () => {
   sessionStorage.removeItem(ROLE_KEY);
   sessionStorage.removeItem(REDIRECT_KEY);
@@ -45,8 +44,7 @@ const GoogleButton = ({ role, navigateTo, redirectTo, onError }) => {
 
   const getSessionRole = () => sessionStorage.getItem(ROLE_KEY) || role;
 
-  // Exchange a signed-in Firebase user for the app's own session, then hand
-  // the authenticated user to the page-level navigation callback.
+  // Exchange Firebase user for the app's own session tokens.
   const exchange = async (firebaseUser) => {
     const idToken = await firebaseUser.getIdToken();
     const data = await googleLogin(idToken, getSessionRole());
@@ -58,8 +56,7 @@ const GoogleButton = ({ role, navigateTo, redirectTo, onError }) => {
     clearGoogleSessionKeys();
   };
 
-  // Redirect-resume: runs once on mount after a full-page round trip to
-  // Google. The role comes from sessionStorage, not the mounted tab.
+  // Redirect-resume: runs on mount after a full-page Google redirect round trip.
   useEffect(() => {
     if (!isFirebaseEnabled || !firebaseAuth) return;
     let cancelled = false;
@@ -101,9 +98,7 @@ const GoogleButton = ({ role, navigateTo, redirectTo, onError }) => {
         return;
       }
       if (err?.code === 'auth/popup-blocked') {
-        // Only a genuinely blocked popup falls back to the full-page
-        // redirect; other errors surface immediately. Persist the resume
-        // context BEFORE falling back.
+        // Only a blocked popup falls back to redirect; other errors surface immediately.
         sessionStorage.setItem(ROLE_KEY, role);
         if (redirectTo) sessionStorage.setItem(REDIRECT_KEY, redirectTo);
         try {

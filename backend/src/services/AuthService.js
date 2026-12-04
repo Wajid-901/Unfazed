@@ -7,9 +7,7 @@ const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = requir
 const emailService = require('./EmailService');
 
 class AuthService {
-  // Generate a unique URL-safe slug from a base name.
-  // Non-Latin names sanitize to '' — fall back to fallbackName (e.g. the email
-  // local part, ASCII by construction) so the slug is never empty.
+  // Generate a unique URL-safe slug. Falls back to email local-part for non-Latin names.
   async generateUniqueSlug(baseName, fallbackName) {
     const sanitize = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
     let clean = sanitize(baseName) || sanitize(fallbackName);
@@ -22,7 +20,7 @@ class AuthService {
     return slug;
   }
 
-  // Register a new therapist account with default availability and email verification
+  // Register therapist, create default availability, send verification email.
   async registerTherapist({ name, email, password, slug }) {
     const existingEmail = await Therapist.findOne({ email: email.toLowerCase() });
     if (existingEmail) {
@@ -58,7 +56,7 @@ class AuthService {
     });
     await Availability.create({ therapistId: therapist._id });
 
-    // Send welcome email with verification link
+  // Send welcome email with verification link
     const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
     const verifyLink = `${frontendUrl}/login?verifyToken=${verificationToken}`;
     await emailService.sendWelcome({
@@ -71,7 +69,7 @@ class AuthService {
     return { therapist, accessToken: generateAccessToken(payload), refreshToken: generateRefreshToken(payload) };
   }
 
-  // Therapist login — validates password, enforces email verification, and returns tokens
+  // Therapist login — validates password, enforces email verification.
   async loginTherapist({ email, password }) {
     const therapist = await Therapist.findOne({ email: email.toLowerCase() }).select('+password');
     if (!therapist) {
@@ -115,7 +113,7 @@ class AuthService {
     return { accessToken: generateAccessToken(payload), refreshToken: generateRefreshToken(payload), user: payload };
   }
 
-  // Send password reset link (safe — never reveals if email exists)
+  // Send password reset link. Never reveals whether the email exists.
   async requestPasswordReset(email) {
     if (!email) {
       const err = new Error('Email address is required'); err.statusCode = 400; throw err;
@@ -204,8 +202,7 @@ class AuthService {
     return { success: true, message: 'Email verified successfully.' };
   }
 
-  // Google sign-in (therapist) — find or create the account, issue app JWTs.
-  // Google proved email ownership, so isEmailVerified is forced true.
+  // Google sign-in (therapist): find or create account, force email verified.
   async googleSignInTherapist({ email, name, picture }) {
     let therapist = await Therapist.findOne({ email: email.toLowerCase() });
 
@@ -235,7 +232,7 @@ class AuthService {
     return { therapist: therapist.toJSON(), accessToken: generateAccessToken(payload), refreshToken: generateRefreshToken(payload) };
   }
 
-  // Google sign-in (client) — read-only: clients are created via therapist invite only.
+  // Google sign-in (client): read-only — clients are created via invite only.
   async googleSignInClient({ email, name, picture }) {
     const client = await Client.findOne({ email: email.toLowerCase() });
     if (!client) {

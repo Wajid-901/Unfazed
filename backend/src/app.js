@@ -22,24 +22,18 @@ const notificationRoutes = require('./routes/notificationRoutes');
 
 const app = express();
 
-// Trust first proxy (Render, Vercel, etc.) so express-rate-limit
-// reads the real client IP from X-Forwarded-For instead of crashing.
+// Trust first proxy (Render, Vercel, etc.) so rate-limit reads real client IP.
 app.set('trust proxy', 1);
 
 // Security HTTP headers
-app.use(
-  helmet({
-    contentSecurityPolicy: false, // Set false for local API development
-    crossOriginEmbedderPolicy: false
-  })
-);
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 
 // ALLOWED_ORIGINS can contain comma-separated additional origins.
 const allowedOrigins = getAllowedOrigins();
 
 const corsOptions = {
   origin: function (origin, callback) {
-    // Allow server-to-server / curl (no origin header)
+    // Allow server-to-server / curl requests (no origin header)
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
@@ -51,7 +45,7 @@ const corsOptions = {
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
-  optionsSuccessStatus: 200 // Some legacy browsers choke on 204
+  optionsSuccessStatus: 200
 };
 
 // Handle pre-flight across all routes BEFORE other middleware
@@ -110,7 +104,7 @@ app.use('/api/v1/analytics', analyticsRoutes);
 app.use('/api/v1/chat', chatRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 
-// 404 Route Catch-all
+// 404 catch-all
 app.use('*', (req, res) => {
   res.status(404).json({
     success: false,
@@ -118,7 +112,7 @@ app.use('*', (req, res) => {
   });
 });
 
-// Centralized Error Handling
+// Centralized error handler
 app.use(errorHandler);
 
 module.exports = app;

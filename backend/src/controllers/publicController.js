@@ -71,7 +71,7 @@ const getPublicSlots = async (req, res, next) => {
       return res.status(200).json({ success: true, availableSlots: [] });
     }
 
-    // Determine day of week in therapist's timezone
+    // Determine day of week from date string
     const targetDate = new Date(`${date}T00:00:00Z`);
     const dayOfWeek = targetDate.getUTCDay();
 
@@ -80,7 +80,7 @@ const getPublicSlots = async (req, res, next) => {
       return res.status(200).json({ success: true, availableSlots: [] });
     }
 
-    // Generate potential slots based on therapist's working hours
+    // Generate slots for each time range
     const duration = availability.slotDurationMinutes || 50;
     const buffer = availability.bufferMinutes || 10;
     let allSlots = [];
@@ -90,20 +90,16 @@ const getPublicSlots = async (req, res, next) => {
       allSlots = allSlots.concat(generated);
     }
 
-    // Find already booked sessions on this date (include pending so slot is locked while awaiting approval)
+    // Exclude booked and blocked slots
     const bookedSessions = await Session.find({
       therapistId: therapist._id,
       date,
       status: { $in: ['pending_approval', 'scheduled', 'in_progress'] }
     }).select('startTime endTime');
-
     const bookedStarts = new Set(bookedSessions.map((s) => s.startTime));
-
-    // Find blocked slots on this date
     const blockedForDate = availability.blockedSlots.filter((b) => b.date === date);
     const blockedStarts = new Set(blockedForDate.map((b) => b.start));
-
-    // Filter available slots
+    const availableSlots = allSlots.filter((s) => !bookedStarts.has(s.start) && !blockedStarts.has(s.start));
     const availableSlots = allSlots.filter((s) => !bookedStarts.has(s.start) && !blockedStarts.has(s.start));
 
     res.status(200).json({
@@ -267,7 +263,7 @@ const submitFeedback = async (req, res, next) => {
   }
 };
 
-// Public therapist directory — search, filter, paginate
+    // Public therapist directory — search, filter, paginate
 const getPublicTherapists = async (req, res, next) => {
   try {
     const {
@@ -282,10 +278,10 @@ const getPublicTherapists = async (req, res, next) => {
       limit = 12
     } = req.query;
 
-    // Build filter — only show verified therapists
+    // Only show verified therapists
     const filter = { isEmailVerified: true };
 
-    // Text search across name, title, bio
+    // Text search across name, title, bio, specializations
     if (q && q.trim()) {
       const regex = new RegExp(q.trim(), 'i');
       filter.$or = [
@@ -339,7 +335,8 @@ const getPublicTherapists = async (req, res, next) => {
       Therapist.countDocuments(filter)
     ]);
 
-    // Aggregate ratings for returned therapists
+    // Enrich results with aggregated ratings
+    const therapistIds = therapists.map((t) => t._id);
     const therapistIds = therapists.map((t) => t._id);
     const ratings = await TherapistReview.aggregate([
       { $match: { therapistId: { $in: therapistIds }, status: 'approved' } },

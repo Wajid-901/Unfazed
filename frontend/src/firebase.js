@@ -14,12 +14,12 @@ export const isFirebaseEnabled = Boolean(cfg.apiKey && cfg.appId);
 
 const app = isFirebaseEnabled ? initializeApp(cfg) : null;
 
-export const firebaseAuth = isFirebaseEnabled ? getAuth(app) : null;
+export const firebaseAuth = app ? getAuth(app) : null;
 
-export const googleProvider = isFirebaseEnabled
+export const googleProvider = app
   ? (() => {
       const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' }); // account choice on every sign-in
+      provider.setCustomParameters({ prompt: 'select_account' });
       return provider;
     })()
   : null;
