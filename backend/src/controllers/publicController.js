@@ -262,7 +262,6 @@ const submitFeedback = async (req, res, next) => {
   }
 };
 
-    // Public therapist directory — search, filter, paginate
 const getPublicTherapists = async (req, res, next) => {
   try {
     const {
@@ -335,7 +334,6 @@ const getPublicTherapists = async (req, res, next) => {
     ]);
 
     // Enrich results with aggregated ratings
-    const therapistIds = therapists.map((t) => t._id);
     const therapistIds = therapists.map((t) => t._id);
     const ratings = await TherapistReview.aggregate([
       { $match: { therapistId: { $in: therapistIds }, status: 'approved' } },
