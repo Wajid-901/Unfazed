@@ -24,6 +24,8 @@ const messageFor = (err) =>
   err?.response?.data?.message ||
   (err?.code === 'auth/operation-not-allowed'
     ? 'Google sign-in is not enabled for this app. Please use email and password.'
+    : err?.code === 'auth/unauthorized-domain'
+    ? 'This app is not authorized for Google sign-in. The origin must be added in the Firebase console.'
     : err?.code === 'auth/network-request-failed'
     ? 'Could not reach Google. Check your connection and try again.'
     : 'Google sign-in failed. Please try again or use email and password.');
@@ -98,17 +100,26 @@ const GoogleButton = ({ role, navigateTo, redirectTo, onError }) => {
         setBusy(false);
         return;
       }
-      // Blocked or otherwise failed before a credential was obtained:
-      // persist the resume context BEFORE falling back to redirect.
-      sessionStorage.setItem(ROLE_KEY, role);
-      if (redirectTo) sessionStorage.setItem(REDIRECT_KEY, redirectTo);
-      try {
-        await signInWithRedirect(firebaseAuth, googleProvider);
-      } catch (redirectErr) {
-        clearGoogleSessionKeys();
-        onError?.(messageFor(redirectErr));
-        setBusy(false);
+      if (err?.code === 'auth/popup-blocked') {
+        // Only a genuinely blocked popup falls back to the full-page
+        // redirect; other errors surface immediately. Persist the resume
+        // context BEFORE falling back.
+        sessionStorage.setItem(ROLE_KEY, role);
+        if (redirectTo) sessionStorage.setItem(REDIRECT_KEY, redirectTo);
+        try {
+          await signInWithRedirect(firebaseAuth, googleProvider);
+        } catch (redirectErr) {
+          clearGoogleSessionKeys();
+          onError?.(messageFor(redirectErr));
+          setBusy(false);
+        }
+        return;
       }
+      // operation-not-allowed / unauthorized-domain / etc.: show the error
+      // now instead of a slow redirect round trip.
+      clearGoogleSessionKeys();
+      onError?.(messageFor(err));
+      setBusy(false);
       return;
     }
 
