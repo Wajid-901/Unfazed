@@ -12,11 +12,15 @@
   },
   "jest": {
     "testEnvironment": "node",
-    "testMatch": ["**/*.test.js"],
+    "testMatch": [
+      "**/*.test.js"
+    ],
     "testTimeout": 30000,
     "globalSetup": "<rootDir>/__tests__/globalSetup.js",
     "globalTeardown": "<rootDir>/__tests__/globalTeardown.js",
-    "setupFilesAfterEnv": ["<rootDir>/__tests__/setup.js"]
+    "setupFilesAfterEnv": [
+      "<rootDir>/__tests__/setup.js"
+    ]
   },
   "dependencies": {
     "@getbrevo/brevo": "^6.0.3",
@@ -28,6 +32,7 @@
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
     "express-validator": "^7.2.1",
+    "firebase-admin": "^12.7.0",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.12.0",

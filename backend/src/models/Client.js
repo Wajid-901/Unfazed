@@ -75,6 +75,11 @@ const clientSchema = new mongoose.Schema(
     inviteTokenExpires: {
       type: Date,
       select: false
+    },
+    authProvider: {
+      type: String,
+      enum: ['local', 'google'],
+      default: 'local'
     }
   },
   {

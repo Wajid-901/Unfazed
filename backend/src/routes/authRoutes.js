@@ -12,11 +12,13 @@ const {
   resetPassword,
   verifyEmail,
   setupClientPassword,
-  resendVerification
+  resendVerification,
+  googleLogin
 } = require('../controllers/authController');
 const {
   registerValidator,
-  loginValidator
+  loginValidator,
+  googleLoginValidator
 } = require('../validators/authValidators');
 const authenticate = require('../middleware/auth');
 const getAllowedOrigins = require('../config/origins');
@@ -43,6 +45,7 @@ const authLimiter = rateLimit({
 
 router.post('/register', authLimiter, registerValidator, register);
 router.post('/login', authLimiter, loginValidator, login);
+router.post('/google', authLimiter, googleLoginValidator, googleLogin);
 router.post('/client/login', authLimiter, loginValidator, clientLogin);
 router.post('/refresh-token', validateRefreshOrigin, refreshToken);
 router.post('/logout', logout);

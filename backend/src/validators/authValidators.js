@@ -50,6 +50,18 @@ const loginValidator = validate([
     .withMessage('Password is required')
 ]);
 
+const googleLoginValidator = validate([
+  body('idToken')
+    .isString()
+    .notEmpty()
+    .withMessage('Firebase ID token is required')
+    .matches(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/)
+    .withMessage('idToken must be a JWT (three dot-separated segments)'),
+  body('role')
+    .isIn(['THERAPIST', 'CLIENT'])
+    .withMessage('role must be THERAPIST or CLIENT')
+]);
+
 const profileUpdateValidator = validate([
   body('name').optional().trim().isLength({ min: 2, max: 100 }),
   body('title').optional().trim().isLength({ max: 150 }),
@@ -67,5 +79,6 @@ const profileUpdateValidator = validate([
 module.exports = {
   registerValidator,
   loginValidator,
+  googleLoginValidator,
   profileUpdateValidator
 };

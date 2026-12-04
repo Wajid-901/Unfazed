@@ -1,5 +1,6 @@
 const authService = require('../services/AuthService');
 const { getRefreshCookieOptions } = require('../config/jwt');
+const { isFirebaseConfigured, isFirebaseMisconfigured, verifyFirebaseIdToken } = require('../config/firebase');
 const Therapist = require('../models/Therapist');
 const Client = require('../models/Client');
 
@@ -266,6 +267,88 @@ const resendVerification = async (req, res, next) => {
   }
 };
 
+// Google sign-in — verifies a Firebase ID token and issues the app's own JWTs
+const googleLogin = async (req, res, next) => {
+  try {
+    const { role } = req.body;
+
+    if (isFirebaseMisconfigured()) {
+      return res.status(503).json({ success: false, message: 'Google sign-in is not configured correctly on this server' });
+    }
+    if (!isFirebaseConfigured()) {
+      return res.status(503).json({ success: false, message: 'Google sign-in is not configured on this server' });
+    }
+
+    let decoded;
+    try {
+      decoded = await verifyFirebaseIdToken(req.body.idToken);
+    } catch (error) {
+      return res.status(error.statusCode || 401).json({ success: false, message: error.message });
+    }
+
+    if (!decoded.email || !/^\S+@\S+\.\S+$/.test(decoded.email) || decoded.email_verified !== true) {
+      return res.status(401).json({ success: false, message: 'Google account email is not verified' });
+    }
+
+    let result;
+    try {
+      if (role === 'THERAPIST') {
+        result = await authService.googleSignInTherapist({
+          email: decoded.email,
+          name: decoded.name,
+          picture: decoded.picture
+        });
+      } else {
+        result = await authService.googleSignInClient({
+          email: decoded.email,
+          name: decoded.name,
+          picture: decoded.picture
+        });
+      }
+    } catch (error) {
+      // Expected business outcomes (404 unknown client) are answered directly,
+      // never routed through the errorHandler.
+      if (error.statusCode === 404 || error.statusCode === 503 || error.statusCode === 401) {
+        return res.status(error.statusCode).json({ success: false, message: error.message });
+      }
+      return next(error);
+    }
+
+    res.cookie('refreshToken', result.refreshToken, getRefreshCookieOptions());
+
+    if (role === 'THERAPIST') {
+      return res.status(200).json({
+        success: true,
+        message: 'Logged in successfully',
+        accessToken: result.accessToken,
+        user: {
+          id: result.therapist._id,
+          name: result.therapist.name,
+          email: result.therapist.email,
+          slug: result.therapist.slug,
+          role: 'THERAPIST',
+          subscriptionPlan: result.therapist.subscriptionPlan
+        }
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Client logged in successfully',
+      accessToken: result.accessToken,
+      user: {
+        id: result.client._id,
+        therapistId: result.client.therapistId,
+        name: result.client.name,
+        email: result.client.email,
+        role: 'CLIENT'
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   register,
   login,
@@ -277,5 +360,6 @@ module.exports = {
   resetPassword,
   verifyEmail,
   setupClientPassword,
-  resendVerification
+  resendVerification,
+  googleLogin
 };

@@ -200,6 +200,54 @@ class AuthService {
     await therapist.save();
     return { success: true, message: 'Email verified successfully.' };
   }
+
+  // Google sign-in (therapist) — find or create the account, issue app JWTs.
+  // Google proved email ownership, so isEmailVerified is forced true.
+  async googleSignInTherapist({ email, name, picture }) {
+    let therapist = await Therapist.findOne({ email: email.toLowerCase() });
+
+    if (therapist) {
+      therapist.isEmailVerified = true;
+      if (therapist.authProvider !== 'google') {
+        therapist.authProvider = 'google';
+      }
+      await therapist.save();
+    } else {
+      const localPart = email.split('@')[0];
+      const displayName = (name || localPart).slice(0, 100);
+      const slug = await this.generateUniqueSlug(displayName);
+      therapist = await Therapist.create({
+        name: displayName,
+        email: email.toLowerCase(),
+        password: crypto.randomBytes(24).toString('hex'), // unguessable; model hashes it
+        slug,
+        isEmailVerified: true,
+        authProvider: 'google',
+        profileImageUrl: (picture || '').slice(0, 500)
+      });
+      await Availability.create({ therapistId: therapist._id });
+    }
+
+    const payload = { id: therapist._id.toString(), role: ROLES.THERAPIST, email: therapist.email, name: therapist.name, slug: therapist.slug };
+    return { therapist: therapist.toJSON(), accessToken: generateAccessToken(payload), refreshToken: generateRefreshToken(payload) };
+  }
+
+  // Google sign-in (client) — read-only: clients are created via therapist invite only.
+  async googleSignInClient({ email, name, picture }) {
+    const client = await Client.findOne({ email: email.toLowerCase() });
+    if (!client) {
+      const err = new Error('No client account found for this Google email. Please use the invite link your therapist sent you, or ask them to invite you.');
+      err.statusCode = 404;
+      throw err;
+    }
+    client.authProvider = 'google';
+    if (!client.name && name) {
+      client.name = name.slice(0, 100);
+    }
+    await client.save();
+    const payload = { id: client._id.toString(), therapistId: client.therapistId.toString(), role: ROLES.CLIENT, email: client.email, name: client.name };
+    return { client: client.toJSON(), accessToken: generateAccessToken(payload), refreshToken: generateRefreshToken(payload) };
+  }
 }
 
 module.exports = new AuthService();
