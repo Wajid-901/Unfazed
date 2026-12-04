@@ -2,7 +2,8 @@ const PRODUCTION_ORIGINS = [
   'https://unfazed.in',
   'https://www.unfazed.in',
   'https://app.unfazed.in',
-  'https://unfazed-umber.vercel.app'
+  'https://unfazed-umber.vercel.app',
+  'https://unfazed-hazel.vercel.app'
 ];
 
 const DEVELOPMENT_ORIGINS = [
